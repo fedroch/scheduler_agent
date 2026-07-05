@@ -240,9 +240,9 @@ async def handle_group_message(message):
 
 
 async def main():
-    await init_models()          # создаём таблицы, если их ещё нет (важно для свежей БД на проде)
+    await init_models()
     await set_commands()
-    await bot.infinity_polling()  # переживает сетевые разрывы (ClientOSError и т.п.)
+    await bot.infinity_polling()
 
 if __name__ == "__main__":
     asyncio.run(main())
