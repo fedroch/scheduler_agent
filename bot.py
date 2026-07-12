@@ -38,12 +38,17 @@ def _msg_line(m, unknown="аноним"):
 
 
 async def set_commands():
-    commands = [
+    common = [
         types.BotCommand("start", "Запустить бота"),
         types.BotCommand("help", "Помощь"),
-        types.BotCommand("summarize", "Получить саммари для последних сообщений, если они есть")
     ]
-    await bot.set_my_commands(commands)
+    private = common + [
+        types.BotCommand("last_summary", "Последнее саммари для твоих сообщений"),
+    ]
+    # дефолтный scope (в т.ч. группы) — только start/help;
+    # в личке дополнительно показываем last_summary
+    await bot.set_my_commands(common)
+    await bot.set_my_commands(private, scope=types.BotCommandScopeAllPrivateChats())
 
 
 @bot.message_handler(commands=['start'])
@@ -54,9 +59,9 @@ async def send_welcome(message):
 async def send_welcome(message):
     await bot.reply_to(message, "Привет! Перешли мне сообщения из чатов и каналов, а я схаваю их и сделаю саммари, если добавить меня в группу я буду делать саммари каждые 50 сообщений, если они будут осмысленными конечно (пока что я очень тупой, так что не обижайся, если что-то пойдёт не так)")
 
-@bot.message_handler(commands=['summarize'])
-async def summarize(message):
-    """Возвращает саммари для последнего батча пользователя, если оно есть"""
+@bot.message_handler(commands=['last_summary'], chat_types=["private"])
+async def last_summary(message):
+    """Возвращает саммари для последнего батча пользователя (только в личке)."""
     user_id = message.from_user.id
     async with get_session() as session:
         query = select(func.max(messages.batch_id)).where(messages.user_id == user_id)
