@@ -12,6 +12,7 @@ from database import Base
 # id                BIGSERIAL PRIMARY KEY
 # user_id           BIGINT REFERENCES users(user_id)  -- кто переслал боту
 # chat_id           BIGINT                            -- где идёт диалог с ботом
+# reply_to          STR         -- кому ответил пользователь
 # forward_from      TEXT        -- автор оригинала (может быть NULL/скрыт)
 # forward_date      TIMESTAMP   -- когда было написано оригинальное сообщение
 # text              TEXT        -- содержимое

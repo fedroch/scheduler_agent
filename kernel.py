@@ -50,7 +50,7 @@ SYSTEM_PROMT = """\
 client = AsyncOpenAI(
     api_key=API_KEY,
     # base_url="https://models.github.ai/inference", для github models
-    base_url= "https://api.freemodel.dev",
+    base_url="https://api.freemodel.dev/v1",  # /v1 обязателен, иначе 404 на /chat/completions
 )
 
 def serialize(result):
