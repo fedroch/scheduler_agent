@@ -17,6 +17,26 @@ GROUP_FREQ = 50
 
 bot = AsyncTeleBot(TELEGRAM_BOT_TOKEN)
 
+
+def _reply_author(message):
+    """Автор сообщения, на которое отвечают (или None, если это не ответ)."""
+    r = getattr(message, "reply_to_message", None)
+    if not r:
+        return None
+    if r.from_user:
+        return r.from_user.username or r.from_user.first_name
+    if getattr(r, "sender_chat", None):
+        return r.sender_chat.title
+    return None
+
+
+def _msg_line(m, unknown="аноним"):
+    """Форматирует сообщение для промпта: [автор → в ответ X]: текст."""
+    who = m.forward_from or unknown
+    reply = f" → в ответ {m.reply_to}" if m.reply_to else ""
+    return f"[{who}{reply}]: {m.text}"
+
+
 async def set_commands():
     commands = [
         types.BotCommand("start", "Запустить бота"),
@@ -107,15 +127,13 @@ async def _finalize_batch(user_id: int, batch_id: int, chat_id: int) -> None:
     msgs = await get_messages_by_user_batch(user_id, batch_id)
     if not msgs:
         return
-    lines = [
-        f"[{m.forward_from or 'автор неизвестен'}]: {m.text}"
-        for m in msgs if m.text
-    ]
+    lines = [_msg_line(m, "автор неизвестен") for m in msgs if m.text]
     joined = "\n\n".join(lines)
     prompt = (
         f"Пользователь user_id={user_id} прислал пачку пересланных сообщений "
         f"(batch_id={batch_id}). Перед каждым сообщением в квадратных скобках указан "
-        "его автор — учитывай, кто что написал, и отражай это в саммари.\n"
+        "его автор; пометка «→ в ответ X» значит, что это ответ на сообщение X — "
+        "учитывай, кто что написал и кому отвечал, и отражай это в саммари.\n"
         "Сделай по ним саммари. Если для понимания не хватает контекста, сначала подтяни "
         f"прошлые саммари этого пользователя (user_id={user_id}) соответствующим "
         "инструментом, затем суммируй с их учётом.\n\n"
@@ -141,7 +159,7 @@ async def handle_message(message):
     else (message.forward_sender_name or
           (message.forward_from_chat.title if message.forward_from_chat else None))
     )
-    await add_message(message.from_user.id, message.chat.id, author, datetime.fromtimestamp(message.forward_date) if message.forward_date else None, message.text if message.text else "", datetime.fromtimestamp(message.date), batch_id)
+    await add_message(message.from_user.id, message.chat.id, _reply_author(message), author, datetime.fromtimestamp(message.forward_date) if message.forward_date else None, message.text if message.text else "", datetime.fromtimestamp(message.date), batch_id)
     _schedule_summary(message.from_user.id, batch_id, message.chat.id)
 
 _group_busy: set[int] = set()
@@ -189,7 +207,7 @@ async def handle_group_message(message):
 
     batch_id = await get_group_batch_id(chat_id)
     await add_message(
-        sender_id, chat_id, author, None,
+        sender_id, chat_id, _reply_author(message), author, None,
         message.text, datetime.fromtimestamp(message.date), batch_id,
     )
 
@@ -207,12 +225,13 @@ async def handle_group_message(message):
     _group_busy.add(chat_id)
     try:
         cur_batch = pending[0].batch_id  # все pending — один открытый чанк
-        joined = "\n\n".join(f"[{m.forward_from or 'аноним'}]: {m.text}" for m in pending)
+        joined = "\n\n".join(_msg_line(m) for m in pending)
         prompt = (
             f"Групповой чат chat_id={chat_id}. Это чанк №{cur_batch} — последние "
-            f"{len(pending)} сообщений.\n"
+            f"{len(pending)} сообщений. Пометка «→ в ответ X» значит ответ на сообщение X "
+            "(учитывай ветки диалога).\n"
             "Реши по ним одно из трёх:\n"
-            f"- бессмысленный флуд/спам, суммировать нечего — ответь ровно {GROUP_SKIP_TOKEN};\n"
+            f"- бессмысленный флуд/спам, суммировать нечего — ответь ровно {GROUP_SKIP_TOKEN} и ничего больше;\n"
             "- контекста в этих сообщениях достаточно — сделай саммари;\n"
             f"- контекста не хватает — сначала подтяни сообщения предыдущих чанков этого "
             f"чата (chat_id={chat_id}, batch_id={cur_batch - 1} и меньше) соответствующим "

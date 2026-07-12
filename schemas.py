@@ -24,12 +24,12 @@ async def get_user(user_id: int):
         result = await session.execute(query)
         return result.scalar_one_or_none()
 
-async def add_message(user_id: int, chat_id: int, forward_from: str, forward_date: datetime, text: str, received_at: datetime, batch_id: int):
+async def add_message(user_id: int, chat_id: int, reply_to: str, forward_from: str, forward_date: datetime, text: str, received_at: datetime, batch_id: int):
     """Добавляет новое сообщение в базу данных."""
     async with get_session() as session:
-        message = messages(user_id=user_id, chat_id=chat_id, forward_from=forward_from,
-                           forward_date=forward_date, text=text, received_at=received_at,
-                           batch_id=batch_id)
+        message = messages(user_id=user_id, chat_id=chat_id, reply_to=reply_to,
+                           forward_from=forward_from, forward_date=forward_date,
+                           text=text, received_at=received_at, batch_id=batch_id)
         session.add(message)
         await session.commit()
         return message
@@ -99,6 +99,7 @@ class add_message_schema(BaseModel):
     """Добавляет новое сообщение в базу данных."""
     user_id: int = Field(..., description="Telegram user id")
     chat_id: int = Field(..., description="Chat id where the message was sent")
+    reply_to: str | None = Field(None, description="Author of the message this one replies to, or None")
     forward_from: str = Field(..., description="Original author of the message")
     forward_date: datetime = Field(..., description="Timestamp when the original message was sent")
     text: str = Field(..., description="Content of the message")

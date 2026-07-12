@@ -40,6 +40,7 @@ class messages(Base):
     # без FK на users: авторы групп не заводятся в users (id участника — просто число)
     user_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
     chat_id: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    reply_to: Mapped[str] = mapped_column(nullable=True)
     forward_from: Mapped[str] = mapped_column(nullable=True)
     forward_date: Mapped[datetime] = mapped_column(nullable=True)
     text: Mapped[str] = mapped_column(nullable=False)
