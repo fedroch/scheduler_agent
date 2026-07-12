@@ -7,7 +7,7 @@ from dotenv import load_dotenv
 load_dotenv()
 
 API_KEY = os.environ["GITHUB_TOKEN"]
-MODEL = "openai/gpt-4o-mini"
+MODEL = "gpt-5.4-mini"
 SYSTEM_PROMT = """\
 Ты — ассистент внутри Telegram-бота, который делает краткие пересказы (саммари) \
 пересланных сообщений. Пользователь пересылает боту пачку сообщений из разных чатов \
@@ -49,7 +49,8 @@ SYSTEM_PROMT = """\
 
 client = AsyncOpenAI(
     api_key=API_KEY,
-    base_url="https://models.github.ai/inference",
+    # base_url="https://models.github.ai/inference", для github models
+    base_url= "https://api.freemodel.dev",
 )
 
 def serialize(result):
